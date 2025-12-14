@@ -1,0 +1,47 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+      routes:
+        - id: orders-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/orders/**
+        - id: deliveries-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/deliveries/**, /api/drivers/**, /api/vehicles/**, /api/routes/**
+        - id: tracking-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/tracking/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

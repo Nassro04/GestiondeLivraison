@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: eureka-server
+
+# Server Configuration
+server:
+  port: 8761
+
+# Eureka Server Configuration
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # Ne pas s'enregistrer lui-même comme client
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  server:
+    # Désactiver la protection en mode standalone
+    enable-self-preservation: false
+    eviction-interval-timer-in-ms: 10000
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.netflix.eureka: INFO
+    com.netflix.discovery: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [EUREKA-SERVER] - %msg%n"
