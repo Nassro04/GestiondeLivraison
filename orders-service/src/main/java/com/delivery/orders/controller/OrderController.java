@@ -103,6 +103,26 @@ public class OrderController {
         return ResponseEntity.ok(cancelledOrder);
     }
 
+    @PutMapping("/{id}/delivered")
+    @Operation(summary = "Marquer une commande comme livrée")
+    public ResponseEntity<OrderResponseDTO> markAsDelivered(@PathVariable Long id) {
+        OrderResponseDTO deliveredOrder = orderService.markAsDelivered(id);
+        return ResponseEntity.ok(deliveredOrder);
+    }
+
+    @PutMapping("/{id}/failed")
+    @Operation(summary = "Marquer une commande comme échouée")
+    public ResponseEntity<OrderResponseDTO> markAsFailed(@PathVariable Long id) {
+        OrderResponseDTO failedOrder = orderService.markAsFailed(id);
+        return ResponseEntity.ok(failedOrder);
+    }
+
+    @GetMapping("/stats")
+    @Operation(summary = "Récupérer les statistiques des commandes")
+    public ResponseEntity<com.delivery.orders.dto.OrderStatsDTO> getStats() {
+        return ResponseEntity.ok(orderService.getStats());
+    }
+
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une commande")
     public ResponseEntity<Void> deleteOrder(@PathVariable Long id) {

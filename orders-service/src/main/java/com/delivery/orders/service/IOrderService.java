@@ -30,4 +30,10 @@ public interface IOrderService {
     OrderResponseDTO confirmOrder(Long id);
 
     OrderResponseDTO cancelOrder(Long id);
+
+    OrderResponseDTO markAsDelivered(Long id);
+
+    OrderResponseDTO markAsFailed(Long id);
+
+    com.delivery.orders.dto.OrderStatsDTO getStats();
 }

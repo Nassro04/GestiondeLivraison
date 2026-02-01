@@ -1,6 +1,5 @@
 package com.delivery.orders.service;
 
-import com.delivery.orders.client.DeliveriesClient;
 import com.delivery.orders.dto.DeliveryCreateDTO;
 import com.delivery.orders.dto.OrderCreateDTO;
 import com.delivery.orders.dto.OrderResponseDTO;
@@ -149,7 +148,8 @@ public class OrderService implements IOrderService {
         orderRepository.delete(order);
     }
 
-    private final DeliveriesClient deliveriesClient;
+    private final OrderEventProducer orderEventProducer;
+    // private final DeliveriesClient deliveriesClient; // Removed direct dependency
 
     public OrderResponseDTO confirmOrder(Long id) {
         Order order = orderRepository.findById(id)
@@ -158,16 +158,21 @@ public class OrderService implements IOrderService {
         log.info("Order confirmed: {}", order.getOrderNumber());
         Order savedOrder = orderRepository.save(order);
 
-        // Trigger delivery creation
+        // Trigger delivery creation via Kafka Event
         try {
-            DeliveryCreateDTO deliveryCreateDTO = new DeliveryCreateDTO();
-            deliveryCreateDTO.setOrderId(savedOrder.getId());
-            // deliveryPersonId logic would go here, for now null or default
-            deliveriesClient.createDelivery(deliveryCreateDTO);
-            log.info("Delivery creation triggered for order: {}", savedOrder.getId());
+            com.delivery.orders.event.OrderCreatedEvent event = com.delivery.orders.event.OrderCreatedEvent.builder()
+                    .orderId(savedOrder.getId())
+                    .orderNumber(savedOrder.getOrderNumber())
+                    .recipientAddress(savedOrder.getRecipient().getAddress())
+                    .weight(savedOrder.getPackages().isEmpty() ? 0.0
+                            : savedOrder.getPackages().get(0).getWeight().doubleValue()) // Assuming 1 package for now
+                    .status(savedOrder.getStatus().name())
+                    .build();
+
+            orderEventProducer.sendOrderCreatedEvent(event);
+            log.info("OrderCreatedEvent queued for order: {}", savedOrder.getId());
         } catch (Exception e) {
-            log.error("Failed to trigger delivery creation for order: {}", savedOrder.getId(), e);
-            // Consider if we should rollback or just log
+            log.error("Failed to queue OrderCreatedEvent for order: {}", savedOrder.getId(), e);
         }
 
         return orderMapper.toDto(savedOrder);
@@ -180,5 +185,36 @@ public class OrderService implements IOrderService {
         log.info("Order cancelled: {}", order.getOrderNumber());
         Order savedOrder = orderRepository.save(order);
         return orderMapper.toDto(savedOrder);
+    }
+
+    public OrderResponseDTO markAsDelivered(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+        order.setStatus(Order.OrderStatus.DELIVERED);
+        log.info("Order marked as delivered: {}", order.getOrderNumber());
+        Order savedOrder = orderRepository.save(order);
+        return orderMapper.toDto(savedOrder);
+    }
+
+    public OrderResponseDTO markAsFailed(Long id) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+        order.setStatus(Order.OrderStatus.FAILED);
+        log.info("Order marked as failed: {}", order.getOrderNumber());
+        Order savedOrder = orderRepository.save(order);
+        return orderMapper.toDto(savedOrder);
+    }
+
+    public com.delivery.orders.dto.OrderStatsDTO getStats() {
+        long total = orderRepository.count();
+        long delivered = orderRepository.countByStatus(Order.OrderStatus.DELIVERED);
+        long failed = orderRepository.countByStatus(Order.OrderStatus.FAILED);
+        // "En cours" = Pending + Processing + Shipped + Confirmed
+        long pending = orderRepository.countByStatus(Order.OrderStatus.PENDING) +
+                orderRepository.countByStatus(Order.OrderStatus.PROCESSING) +
+                orderRepository.countByStatus(Order.OrderStatus.SHIPPED) +
+                orderRepository.countByStatus(Order.OrderStatus.CONFIRMED);
+
+        return new com.delivery.orders.dto.OrderStatsDTO(total, delivered, pending, failed);
     }
 }

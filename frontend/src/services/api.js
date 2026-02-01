@@ -27,6 +27,9 @@ export const OrderService = {
     getByStatus: (status) => api.get(`/orders/status/${status}`).then(res => res.data),
     confirm: (id) => api.put(`/orders/${id}/confirm`).then(res => res.data),
     cancel: (id) => api.put(`/orders/${id}/cancel`).then(res => res.data),
+    markAsDelivered: (id) => api.put(`/orders/${id}/delivered`).then(res => res.data),
+    markAsFailed: (id) => api.put(`/orders/${id}/failed`).then(res => res.data),
+    getStats: () => api.get('/orders/stats').then(res => res.data),
 };
 
 export const TrackingService = {

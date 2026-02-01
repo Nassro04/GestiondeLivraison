@@ -5,7 +5,7 @@ spring:
   # Database Configuration - H2 In-Memory
   # Database Configuration - MySQL
   datasource:
-    url: jdbc:mysql://localhost:3306/gestiondelivraison
+    url: jdbc:mysql://localhost:3306/orders_db
     username: root
     password: 
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -26,6 +26,11 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
   cloud:
     openfeign:
       circuitbreaker:

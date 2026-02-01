@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { OrderService, DriverService, DeliveryService } from '../services/api';
 import { Card, Badge, TableSkeleton } from '../components/common/Components';
 import { useToast } from '../context/ToastContext';
-import { Package, Truck, Search, Plus, Filter, Calendar, MapPin, Trash2 } from 'lucide-react';
+import { Package, Truck, Search, Plus, Filter, Calendar, MapPin, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
 
 const Orders = () => {
     const [orders, setOrders] = useState([]);
@@ -124,12 +124,39 @@ const Orders = () => {
         }
     };
 
+    const handleMarkAsDelivered = async (order) => {
+        if (!window.confirm("Voulez-vous vraiment marquer cette commande comme livrée ?")) return;
+        try {
+            await OrderService.markAsDelivered(order.id);
+            success("Statut mis à jour avec succès !");
+            // Optimistic update
+            setOrders(orders.map(o => o.id === order.id ? { ...o, status: 'DELIVERED' } : o));
+        } catch (err) {
+            console.error("Error updating status:", err);
+            error("Erreur lors de la mise à jour du statut.");
+        }
+    };
+
+    const handleMarkAsFailed = async (order) => {
+        if (!window.confirm("Voulez-vous vraiment marquer cette commande comme échouée ?")) return;
+        try {
+            await OrderService.markAsFailed(order.id);
+            success("Statut mis à jour avec succès !");
+            // Optimistic update
+            setOrders(orders.map(o => o.id === order.id ? { ...o, status: 'FAILED' } : o));
+        } catch (err) {
+            console.error("Error updating status:", err);
+            error("Erreur lors de la mise à jour du statut.");
+        }
+    };
+
     const getStatusColor = (status) => {
         switch (status) {
             case 'CONFIRMED': return 'success';
             case 'PENDING': return 'warning';
             case 'CANCELLED': return 'danger';
             case 'DELIVERED': return 'info';
+            case 'FAILED': return 'danger';
             default: return 'secondary';
         }
     };
@@ -246,6 +273,24 @@ const Orders = () => {
                                             >
                                                 <Truck size={18} />
                                             </button>
+                                            {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
+                                                <button
+                                                    onClick={() => handleMarkAsDelivered(order)}
+                                                    className="text-gray-400 hover:text-green-600 p-2 hover:bg-green-50 rounded-lg transition-all"
+                                                    title="Marquer comme livrée"
+                                                >
+                                                    <CheckCircle size={18} />
+                                                </button>
+                                            )}
+                                            {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
+                                                <button
+                                                    onClick={() => handleMarkAsFailed(order)}
+                                                    className="text-gray-400 hover:text-red-600 p-2 hover:bg-red-50 rounded-lg transition-all"
+                                                    title="Marquer comme échouée"
+                                                >
+                                                    <AlertCircle size={18} />
+                                                </button>
+                                            )}
                                             <button className="text-gray-400 hover:text-red-600 p-2 hover:bg-red-50 rounded-lg transition-all" title="Supprimer">
                                                 <Trash2 size={18} />
                                             </button>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DeliveryService } from '../services/api';
+import { DeliveryService, OrderService } from '../services/api';
 import { StatCard, Card, Skeleton } from '../components/common/Components';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Package, CheckCircle, Clock, AlertCircle } from 'lucide-react';
@@ -12,7 +12,7 @@ const Dashboard = () => {
         // Simulate slight delay to show off skeleton
         const loadData = async () => {
             try {
-                const data = await DeliveryService.getStats();
+                const data = await OrderService.getStats();
                 // Fallback mock data if API returns empty/null during dev
                 setStats(data || { total: 0, delivered: 0, pending: 0, failed: 0 });
             } catch (error) {

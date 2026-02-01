@@ -6,6 +6,7 @@ target/
 
 # Ignore IDE files
 .idea/
+!.idea/runConfigurations/
 *.iws
 *.iml
 *.ipr

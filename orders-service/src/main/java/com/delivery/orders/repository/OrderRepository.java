@@ -24,4 +24,6 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("SELECT o FROM Order o WHERE o.sender.id = :senderId AND o.status = :status")
     List<Order> findBySenderIdAndStatus(Long senderId, Order.OrderStatus status);
+
+    long countByStatus(Order.OrderStatus status);
 }
